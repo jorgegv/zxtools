@@ -42,6 +42,7 @@ fdc_load_bytes:
 fdc_ld_bytes_loop_full_track:
 	;; DE = remaining bytes
 	ld hl,FDC_TRACK_SIZE
+	or a				;; the caller sets C flag
 	sbc hl,de			;; if track_size > remaining bytes, skip to partial track load
 	jr nc,fdc_ld_bytes_partial_track
 
@@ -79,9 +80,10 @@ fdc_ld_bytes_partial_track:
 
 	ld a,(fdc_current_track)	;; track
 	ld b,1				;; start sector
-	ld c,d
-	srl c
-	inc c				;; C = end sector (remaining bytes/512 + 1)
+	ld hl,511
+	add hl,de
+	ld c,h
+	srl c				;; C = end sector ((remaining bytes + 511)/512)
 	push ix
 	pop hl				;; HL = dest address
 	call fdc_load_sectors
